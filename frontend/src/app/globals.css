@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root {
+  --background: #07070d;
+  --foreground: #e7e7f0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Gradient mesh backdrop used on landing + app shell */
+.mesh-bg {
+  background:
+    radial-gradient(600px circle at 15% 0%, rgba(139, 92, 246, 0.16), transparent 60%),
+    radial-gradient(700px circle at 85% 20%, rgba(34, 211, 238, 0.1), transparent 60%),
+    radial-gradient(800px circle at 50% 100%, rgba(139, 92, 246, 0.08), transparent 60%);
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(12px);
+}
+
+.glass-hover:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, #a78bfa 0%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Markdown content styling (study notes + chat) */
+.prose-study {
+  line-height: 1.75;
+}
+.prose-study h1,
+.prose-study h2,
+.prose-study h3 {
+  color: #f4f4fb;
+  font-weight: 700;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+.prose-study h1 { font-size: 1.5rem; }
+.prose-study h2 { font-size: 1.25rem; }
+.prose-study h3 { font-size: 1.1rem; }
+.prose-study p { margin: 0.6em 0; }
+.prose-study ul, .prose-study ol { margin: 0.6em 0; padding-left: 1.4em; }
+.prose-study ul { list-style: disc; }
+.prose-study ol { list-style: decimal; }
+.prose-study li { margin: 0.25em 0; }
+.prose-study strong { color: #c4b5fd; }
+.prose-study a { color: #67e8f9; text-decoration: underline; text-underline-offset: 2px; }
+.prose-study code {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.85em;
+}
+.prose-study pre {
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 0.9em 1.1em;
+  overflow-x: auto;
+  margin: 0.8em 0;
+}
+.prose-study pre code { background: transparent; padding: 0; }
+.prose-study table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  font-size: 0.9em;
+}
+.prose-study th, .prose-study td {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.45em 0.7em;
+  text-align: left;
+}
+.prose-study th { background: rgba(255, 255, 255, 0.05); }
+.prose-study blockquote {
+  border-left: 3px solid #8b5cf6;
+  padding-left: 1em;
+  color: #b9b9cc;
+  margin: 0.8em 0;
+}
+
+/* Citation superscripts rendered from [n] markers */
+.citation-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.25rem;
+  margin: 0 0.1rem;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: rgba(139, 92, 246, 0.2);
+  color: #c4b5fd;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  cursor: pointer;
+  vertical-align: super;
+  line-height: 1;
+}
+.citation-chip:hover { background: rgba(139, 92, 246, 0.35); }
+
+::selection { background: rgba(139, 92, 246, 0.4); }
+
+/* Thin scrollbars for chat/panels */
+.thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
+.thin-scroll::-webkit-scrollbar-track { background: transparent; }
