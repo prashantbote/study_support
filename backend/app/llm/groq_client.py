@@ -14,7 +14,13 @@ from tenacity import (
 )
 
 from app.core.config import settings
-from app.llm.ratelimit import acquire_async, acquire_sync, estimate_tokens
+from app.llm.ratelimit import (
+    acquire_async,
+    acquire_sync,
+    cap_max_tokens,
+    estimate_tokens,
+    settle_sync,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -72,19 +78,22 @@ def complete(
 ) -> str:
     """Synchronous completion used by Celery workers."""
     prompt_text = "".join(m.get("content", "") for m in messages)
-    est = estimate_tokens(prompt_text, max_tokens)
+    prompt_tokens = estimate_tokens(prompt_text)
     models = [_model_for(tier)] + (SMART_FALLBACKS if tier == "smart" else SMART_FALLBACKS[1:])
     last_error: Exception | None = None
     for model in models:
+        allowed = cap_max_tokens(model, prompt_tokens, max_tokens)
         try:
-            acquire_sync(model, est)
-            resp = _create_completion(model, messages, max_tokens, temperature, json_mode)
+            reservation = acquire_sync(model, prompt_tokens + allowed)
+            resp = _create_completion(model, messages, allowed, temperature, json_mode)
+            settle_sync(reservation, getattr(resp.usage, "total_tokens", None))
             return resp.choices[0].message.content or ""
         except APIStatusError as e:
             # Model decommissioned / not found / bad request for this model -> try fallback.
             logger.warning("Groq model %s failed with %s, trying fallback", model, e.status_code)
             last_error = e
-        except RateLimitError as e:
+        except TimeoutError as e:
+            logger.warning("Groq model %s is rate-limit saturated: %s, trying fallback", model, e)
             last_error = e
     raise RuntimeError(f"All Groq models failed: {last_error}")
 
@@ -136,16 +145,17 @@ async def stream_chat(
 ) -> AsyncIterator[str]:
     """Async token stream used by the chat endpoint."""
     prompt_text = "".join(m.get("content", "") for m in messages)
-    est = estimate_tokens(prompt_text, max_tokens)
+    prompt_tokens = estimate_tokens(prompt_text)
     models = [_model_for(tier)] + (SMART_FALLBACKS if tier == "smart" else SMART_FALLBACKS[1:])
     last_error: Exception | None = None
     for model in models:
+        allowed = cap_max_tokens(model, prompt_tokens, max_tokens)
         try:
-            await acquire_async(model, est)
+            await acquire_async(model, prompt_tokens + allowed)
             stream = await _async().chat.completions.create(
                 model=model,
                 messages=messages,
-                max_tokens=max_tokens,
+                max_tokens=allowed,
                 temperature=temperature,
                 stream=True,
             )
@@ -154,7 +164,7 @@ async def stream_chat(
                 if delta:
                     yield delta
             return
-        except (APIStatusError, RateLimitError) as e:
+        except (APIStatusError, TimeoutError) as e:
             logger.warning("Groq stream on %s failed: %s, trying fallback", model, e)
             last_error = e
     raise RuntimeError(f"All Groq models failed for streaming: {last_error}")

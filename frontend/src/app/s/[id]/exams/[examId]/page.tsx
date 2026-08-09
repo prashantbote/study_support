@@ -9,13 +9,23 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
+  Plus,
   TimerIcon,
   Trophy,
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Markdown } from "@/components/markdown";
-import { Badge, Button, Card, ErrorBanner, ProgressBar, Skeleton, Textarea } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorBanner,
+  ProgressBar,
+  ProgressRing,
+  Skeleton,
+  Textarea,
+} from "@/components/ui";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { Attempt, Exam, Question } from "@/lib/types";
@@ -100,21 +110,23 @@ export default function ExamRunnerPage() {
 
   if (exam.status === "generating") {
     return (
-      <Card className="mx-auto max-w-lg p-10 text-center">
-        <Loader2 className="mx-auto h-10 w-10 animate-spin text-violet-400" />
-        <h2 className="mt-4 font-semibold text-white">Generating your questions...</h2>
-        <p className="mt-1 text-sm text-zinc-400">
-          The examiner is reading your materials and writing {exam.num_questions} questions.
-        </p>
-      </Card>
+      <StatusCard
+        icon={<Loader2 className="h-10 w-10 animate-spin text-violet-300" />}
+        title="Writing your questions"
+        text={`The examiner is reading your material and writing ${exam.num_questions} questions. This page updates itself.`}
+      />
     );
   }
 
   if (exam.status === "error") {
     return (
-      <Card className="mx-auto max-w-lg p-8">
-        <ErrorBanner message={exam.error ?? "Exam generation failed."} />
-        <Link href={`/s/${id}/exams`} className="mt-4 inline-block">
+      <Card className="mx-auto w-full max-w-xl p-8">
+        <ErrorBanner message={exam.error ?? "This mock couldn't be generated."} />
+        <p className="mt-4 text-sm text-zinc-400">
+          This usually means there wasn&apos;t enough material on the chosen topic. Try a wider scope
+          or fewer questions.
+        </p>
+        <Link href={`/s/${id}/exams`} className="mt-5 inline-block">
           <Button variant="secondary">
             <ArrowLeft className="h-4 w-4" /> Back to mocks
           </Button>
@@ -128,25 +140,50 @@ export default function ExamRunnerPage() {
     const pct = finalAttempt.max_score
       ? Math.round(((finalAttempt.score ?? 0) / finalAttempt.max_score) * 100)
       : 0;
+    const results = finalAttempt.results ?? [];
+    const fullMarks = results.filter((r) => (r.score ?? 0) >= r.points).length;
+    const missed = results.filter((r) => !r.score).length;
+    const verdict =
+      pct >= 85
+        ? "Comfortably strong. Keep this topic warm with short revisions."
+        : pct >= 70
+          ? "Solid pass territory. Tighten the questions you dropped marks on."
+          : pct >= 50
+            ? "Halfway there. The misses below are your highest-value revision."
+            : "Worth a full re-read before your next attempt. Start with the misses below.";
+
     return (
-      <div className="mx-auto max-w-3xl space-y-6">
-        <Card className="p-8 text-center">
-          <Trophy className={cn("mx-auto h-12 w-12", pct >= 70 ? "text-amber-400" : "text-zinc-500")} />
-          <h2 className="mt-3 text-2xl font-bold text-white">{pct}%</h2>
-          <p className="text-sm text-zinc-400">
-            {finalAttempt.score} / {finalAttempt.max_score} points — {exam.title}
-          </p>
-          <div className="mx-auto mt-4 max-w-sm">
-            <ProgressBar value={pct} />
+      <div className="mx-auto w-full max-w-5xl space-y-6">
+        <Card className="p-7">
+          <div className="flex flex-wrap items-center gap-7">
+            <ProgressRing value={pct} size={112} stroke={9} sublabel="scored" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <Trophy className={cn("h-5 w-5", pct >= 70 ? "text-amber-300" : "text-zinc-500")} />
+                <h2 className="text-lg font-bold text-white">{exam.title}</h2>
+              </div>
+              <p className="mt-1.5 text-sm text-zinc-300">{verdict}</p>
+              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                <Stat label="points" value={`${finalAttempt.score} / ${finalAttempt.max_score}`} />
+                <Stat label="full marks" value={`${fullMarks} of ${results.length}`} />
+                <Stat label="missed entirely" value={missed} />
+              </div>
+              <div className="mt-4 max-w-md">
+                <ProgressBar value={pct} />
+              </div>
+            </div>
           </div>
         </Card>
 
         <div className="space-y-3">
-          {finalAttempt.results?.map((r, i) => {
-            const gotFull = (r.score ?? 0) >= r.points;
-            const gotZero = !r.score;
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-violet-300">
+            Question by question
+          </h3>
+          {results.map((result, i) => {
+            const gotFull = (result.score ?? 0) >= result.points;
+            const gotZero = !result.score;
             return (
-              <Card key={r.question_id} className="p-6">
+              <Card key={result.question_id} className="p-6">
                 <div className="flex items-start gap-3">
                   {gotFull ? (
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
@@ -157,29 +194,32 @@ export default function ExamRunnerPage() {
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                        Question {i + 1} · {r.qtype}
+                      <span className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                        Question {i + 1} · {result.qtype}
                       </span>
-                      <Badge className="bg-white/8 text-zinc-300 border-white/10">
-                        {r.score ?? 0}/{r.points} pts
+                      <Badge>
+                        {result.score ?? 0}/{result.points} pts
                       </Badge>
                     </div>
-                    <p className="mt-1.5 text-sm font-medium text-white">{r.prompt}</p>
-                    {r.response && (
-                      <div className="mt-3 rounded-lg bg-white/4 border border-white/8 px-3 py-2">
-                        <div className="text-[10px] uppercase text-zinc-500">Your answer</div>
-                        <div className="text-sm text-zinc-300 whitespace-pre-wrap">{r.response}</div>
-                      </div>
+                    <p className="mt-2 text-sm font-medium text-white">{result.prompt}</p>
+
+                    {result.response && (
+                      <ReviewBlock label="Your answer" tone="neutral">
+                        {result.response}
+                      </ReviewBlock>
                     )}
-                    {r.correct_answer && (
-                      <div className="mt-2 rounded-lg bg-emerald-500/5 border border-emerald-500/20 px-3 py-2">
-                        <div className="text-[10px] uppercase text-emerald-500">Model answer</div>
-                        <div className="text-sm text-zinc-300 whitespace-pre-wrap">{r.correct_answer}</div>
-                      </div>
+                    {result.correct_answer && (
+                      <ReviewBlock label="Model answer" tone="positive">
+                        {result.correct_answer}
+                      </ReviewBlock>
                     )}
-                    {r.feedback && <p className="mt-2 text-sm text-cyan-300/90">{r.feedback}</p>}
-                    {r.explanation && (
-                      <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{r.explanation}</p>
+                    {result.feedback && (
+                      <p className="mt-3 text-sm leading-relaxed text-cyan-200">{result.feedback}</p>
+                    )}
+                    {result.explanation && (
+                      <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                        {result.explanation}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -188,10 +228,15 @@ export default function ExamRunnerPage() {
           })}
         </div>
 
-        <div className="flex justify-center">
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link href={`/s/${id}/exams`}>
             <Button variant="secondary">
               <ArrowLeft className="h-4 w-4" /> Back to mocks
+            </Button>
+          </Link>
+          <Link href={`/s/${id}/exams`}>
+            <Button>
+              <Plus className="h-4 w-4" /> Take another mock
             </Button>
           </Link>
         </div>
@@ -202,29 +247,35 @@ export default function ExamRunnerPage() {
   // Grading in progress
   if (attempt && (attempt.status === "grading" || submit.isSuccess)) {
     return (
-      <Card className="mx-auto max-w-lg p-10 text-center">
-        <Loader2 className="mx-auto h-10 w-10 animate-spin text-cyan-400" />
-        <h2 className="mt-4 font-semibold text-white">Grading your answers...</h2>
-        <p className="mt-1 text-sm text-zinc-400">
-          MCQs are checked instantly; written answers are being reviewed by the AI examiner.
-        </p>
-      </Card>
+      <StatusCard
+        icon={<Loader2 className="h-10 w-10 animate-spin text-cyan-300" />}
+        title="Grading your answers"
+        text="Multiple choice is already scored. Written answers are being reviewed and given feedback."
+      />
     );
   }
 
   // Not started yet
   if (!attempt) {
     return (
-      <Card className="mx-auto max-w-lg p-10 text-center">
-        <TimerIcon className="mx-auto h-10 w-10 text-violet-400" />
-        <h2 className="mt-4 text-lg font-bold text-white">{exam.title}</h2>
-        <p className="mt-2 text-sm text-zinc-400">
-          {exam.num_questions} questions · {exam.duration_minutes} minutes · {exam.difficulty}{" "}
-          difficulty. The timer starts as soon as you begin.
+      <Card className="mx-auto w-full max-w-xl p-10 text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-500/30 bg-violet-500/15">
+          <TimerIcon className="h-7 w-7 text-violet-200" />
+        </span>
+        <h2 className="mt-5 text-xl font-bold text-white">{exam.title}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-zinc-300">
+          {exam.num_questions} questions, {exam.duration_minutes} minutes, {exam.difficulty}{" "}
+          difficulty. The clock starts the moment you begin, and it auto-submits when time runs out.
         </p>
-        <Button size="lg" className="mt-6" onClick={() => start.mutate()} loading={start.isPending}>
-          Start now
+        <Button size="lg" className="mt-7" onClick={() => start.mutate()} loading={start.isPending}>
+          Start the clock
         </Button>
+        <Link
+          href={`/s/${id}/exams`}
+          className="mt-4 block text-xs text-zinc-400 transition hover:text-zinc-200"
+        >
+          Not now, take me back
+        </Link>
       </Card>
     );
   }
@@ -237,19 +288,19 @@ export default function ExamRunnerPage() {
   const answered = Object.keys(answers).filter((k) => answers[k]?.trim()).length;
 
   return (
-    <div className="mx-auto flex max-w-4xl gap-6">
+    <div className="mx-auto flex w-full max-w-6xl gap-6">
       <div className="min-w-0 flex-1 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <span className="text-sm text-zinc-400">
             Question <span className="font-semibold text-white">{current + 1}</span> of{" "}
             {questions.length}
           </span>
           <span
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold tabular-nums",
+              "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold tabular-nums",
               (secondsLeft ?? 0) < 120
-                ? "bg-rose-500/15 text-rose-300 border border-rose-500/30"
-                : "bg-white/5 text-zinc-200 border border-white/10",
+                ? "animate-pulse border-rose-500/30 bg-rose-500/15 text-rose-200"
+                : "border-white/12 bg-white/5 text-zinc-100",
             )}
           >
             <TimerIcon className="h-4 w-4" />
@@ -257,26 +308,30 @@ export default function ExamRunnerPage() {
           </span>
         </div>
 
+        <ProgressBar value={(answered / questions.length) * 100} className="h-1" />
+
         <Card className="p-7">
           <div className="mb-1 flex items-center gap-2">
-            <Badge className="bg-white/8 text-zinc-300 border-white/10 uppercase">{question.qtype}</Badge>
-            <Badge className="bg-white/8 text-zinc-400 border-white/10">{question.points} pts</Badge>
+            <Badge className="border-white/12 bg-white/8 uppercase text-zinc-200">
+              {question.qtype}
+            </Badge>
+            <Badge>{question.points} pts</Badge>
           </div>
           <div className="mt-3">
             <Markdown content={question.prompt} />
           </div>
 
           {question.qtype === "mcq" && question.options ? (
-            <div className="mt-5 space-y-2">
+            <div className="mt-6 space-y-2">
               {question.options.map((option, i) => (
                 <button
                   key={i}
                   onClick={() => setAnswers((a) => ({ ...a, [question.id]: option }))}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition cursor-pointer",
+                    "flex w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition",
                     answers[question.id] === option
-                      ? "border-violet-500/60 bg-violet-500/10 text-white"
-                      : "border-white/10 bg-white/3 text-zinc-300 hover:bg-white/6",
+                      ? "border-violet-500/60 bg-violet-500/12 text-white"
+                      : "border-white/12 bg-white/[0.03] text-zinc-200 hover:border-white/20 hover:bg-white/6",
                   )}
                 >
                   <span
@@ -284,7 +339,7 @@ export default function ExamRunnerPage() {
                       "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
                       answers[question.id] === option
                         ? "border-violet-400 bg-violet-500 text-white"
-                        : "border-white/20 text-zinc-500",
+                        : "border-white/20 text-zinc-400",
                     )}
                   >
                     {String.fromCharCode(65 + i)}
@@ -296,8 +351,8 @@ export default function ExamRunnerPage() {
           ) : (
             <Textarea
               rows={question.qtype === "short" ? 3 : 8}
-              className="mt-5"
-              placeholder="Type your answer here..."
+              className="mt-6"
+              placeholder="Write your answer here. Partial credit is a real thing — put down what you know."
               value={answers[question.id] ?? ""}
               onChange={(e) => setAnswers((a) => ({ ...a, [question.id]: e.target.value }))}
             />
@@ -317,17 +372,17 @@ export default function ExamRunnerPage() {
               Next <ChevronRight className="h-4 w-4" />
             </Button>
           ) : (
-            <Button onClick={doSubmit} loading={submit.isPending} variant="primary">
-              Submit exam
+            <Button onClick={doSubmit} loading={submit.isPending}>
+              Submit for grading
             </Button>
           )}
         </div>
       </div>
 
       {/* Question palette */}
-      <div className="hidden w-44 shrink-0 sm:block">
-        <Card className="p-4">
-          <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+      <div className="hidden w-48 shrink-0 sm:block">
+        <Card className="sticky top-32 p-4">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">
             {answered}/{questions.length} answered
           </div>
           <div className="grid grid-cols-4 gap-1.5">
@@ -335,13 +390,14 @@ export default function ExamRunnerPage() {
               <button
                 key={q.id}
                 onClick={() => setCurrent(i)}
+                title={`Question ${i + 1}`}
                 className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-medium transition cursor-pointer",
+                  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border text-xs font-medium transition",
                   i === current
                     ? "border-violet-400 bg-violet-500 text-white"
                     : answers[q.id]?.trim()
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                      : "border-white/10 bg-white/4 text-zinc-500 hover:bg-white/8",
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                      : "border-white/12 bg-white/4 text-zinc-400 hover:bg-white/8",
                 )}
               >
                 {i + 1}
@@ -353,6 +409,64 @@ export default function ExamRunnerPage() {
           </Button>
         </Card>
       </div>
+    </div>
+  );
+}
+
+function StatusCard({
+  icon,
+  title,
+  text,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+}) {
+  return (
+    <Card className="mx-auto w-full max-w-xl p-10 text-center">
+      <div className="flex justify-center">{icon}</div>
+      <h2 className="mt-5 text-lg font-semibold text-white">{title}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-zinc-400">{text}</p>
+    </Card>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <span>
+      <span className="block font-semibold text-white">{value}</span>
+      <span className="block text-xs text-zinc-400">{label}</span>
+    </span>
+  );
+}
+
+function ReviewBlock({
+  label,
+  tone,
+  children,
+}: {
+  label: string;
+  tone: "neutral" | "positive";
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "mt-3 rounded-xl border px-3.5 py-2.5",
+        tone === "positive"
+          ? "border-emerald-500/25 bg-emerald-500/[0.07]"
+          : "border-white/10 bg-white/4",
+      )}
+    >
+      <div
+        className={cn(
+          "text-[10px] font-semibold uppercase tracking-wider",
+          tone === "positive" ? "text-emerald-300" : "text-zinc-400",
+        )}
+      >
+        {label}
+      </div>
+      <div className="mt-1 whitespace-pre-wrap text-sm text-zinc-200">{children}</div>
     </div>
   );
 }

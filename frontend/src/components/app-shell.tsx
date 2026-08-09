@@ -1,51 +1,58 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { GraduationCap, LogOut } from "lucide-react";
-import { useAuth, useRequireAuth } from "@/lib/auth";
+import { GraduationCap, Menu } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useRequireAuth } from "@/lib/auth";
+import { useSidebarCollapsed } from "@/lib/sidebar-state";
+import { Sidebar } from "@/components/sidebar";
 import { Spinner } from "@/components/ui";
-import type { ReactNode } from "react";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, loading } = useRequireAuth();
-  const { logout } = useAuth();
-  const router = useRouter();
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner className="h-8 w-8" />
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3">
+        <Spinner className="h-7 w-7" />
+        <p className="text-sm text-zinc-400">Getting your workspace ready...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-white/8 bg-[#07070d]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar
+        user={user}
+        collapsed={collapsed}
+        onToggleCollapsed={toggleCollapsed}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/8 bg-[#07070d]/80 px-4 backdrop-blur-xl lg:hidden">
+          <button
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-zinc-300 transition hover:bg-white/8 hover:text-white"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
           <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-cyan-500">
-              <GraduationCap className="h-4.5 w-4.5 text-white" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-cyan-500">
+              <GraduationCap className="h-4 w-4 text-white" />
             </span>
             StudyPilot
           </Link>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-zinc-400 sm:block">{user.name}</span>
-            <button
-              onClick={() => {
-                logout();
-                router.replace("/login");
-              }}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-white transition cursor-pointer"
-              title="Log out"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+        </header>
+
+        <main className="thin-scroll flex-1 overflow-y-auto">
+          <div className="flex min-h-full flex-col px-5 pb-10 sm:px-7 lg:px-10">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

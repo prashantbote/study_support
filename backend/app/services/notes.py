@@ -52,7 +52,7 @@ def generate_note(task_id: uuid.UUID) -> None:
                 topic_title, task_title, task_type, target_level, context_blocks, web_text
             ),
             tier="smart",
-            max_tokens=3500,
+            max_tokens=3000,
             temperature=0.4,
         )
 

@@ -1,17 +1,49 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CheckCircle2, CircleDashed, FileSearch, ListTree, Loader2, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleDashed,
+  FileSearch,
+  FileText,
+  ListTree,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 import { Button, Card, ErrorBanner } from "@/components/ui";
+import { cn, formatBytes } from "@/lib/utils";
 import type { Doc, PrepSession } from "@/lib/types";
 
 const PIPELINE = [
-  { key: "ingesting", icon: FileSearch, title: "Reading your materials", text: "Parsing, chunking and indexing every page" },
-  { key: "extracting_syllabus", icon: ListTree, title: "Extracting the syllabus", text: "Finding every topic your materials cover" },
-  { key: "planning", icon: Sparkles, title: "Crafting your plan", text: "Fitting topics into your days and hours" },
+  {
+    key: "ingesting",
+    icon: FileSearch,
+    title: "Reading your material",
+    text: "Parsing every page, splitting it by heading, and indexing it for search",
+  },
+  {
+    key: "extracting_syllabus",
+    icon: ListTree,
+    title: "Extracting the syllabus",
+    text: "Working out every topic your material actually covers",
+  },
+  {
+    key: "planning",
+    icon: Sparkles,
+    title: "Laying out your days",
+    text: "Fitting those topics into your hours and weighting them by your target",
+  },
 ];
 
 const ORDER = ["created", "ingesting", "extracting_syllabus", "planning", "ready"];
+
+const DOC_STATUS: Record<string, { label: string; className: string }> = {
+  ready: { label: "indexed", className: "text-emerald-300" },
+  error: { label: "failed", className: "text-rose-300" },
+  processing: { label: "reading...", className: "text-amber-300" },
+  uploaded: { label: "queued", className: "text-zinc-400" },
+  pending_upload: { label: "uploading", className: "text-zinc-400" },
+};
 
 export function GenerationProgress({
   session,
@@ -28,10 +60,14 @@ export function GenerationProgress({
 
   if (session.status === "error") {
     return (
-      <Card className="mx-auto max-w-xl p-8 text-center">
-        <h2 className="text-lg font-bold text-white">Something went wrong</h2>
-        <div className="mt-4">
-          <ErrorBanner message={session.status_detail ?? "Generation failed."} />
+      <Card className="mx-auto w-full max-w-2xl p-8">
+        <h2 className="text-lg font-bold text-white">This one stalled</h2>
+        <p className="mt-1.5 text-sm text-zinc-400">
+          Nothing you did wrong — generation can fail when a file can&apos;t be read or the model is
+          rate limited. Retrying usually works.
+        </p>
+        <div className="mt-5">
+          <ErrorBanner message={session.status_detail ?? "Generation failed part-way through."} />
         </div>
         {onRetry && (
           <Button className="mt-6" onClick={onRetry} loading={retrying}>
@@ -42,80 +78,115 @@ export function GenerationProgress({
     );
   }
 
-  return (
-    <Card className="mx-auto max-w-xl p-8">
-      <div className="mb-6 text-center">
-        <Loader2 className="mx-auto h-10 w-10 animate-spin text-violet-400" />
-        <h2 className="mt-4 text-lg font-bold text-white">Building your study plan</h2>
-        <p className="mt-1 text-sm text-zinc-400">
-          {session.status_detail ?? "This usually takes a few minutes. Feel free to grab a coffee."}
-        </p>
-      </div>
+  const readyDocs = docs?.filter((d) => d.status === "ready").length ?? 0;
 
-      <ol className="space-y-3">
-        {PIPELINE.map((stage, i) => {
-          const stageIndex = ORDER.indexOf(stage.key);
-          const done = currentIndex > stageIndex;
-          const active = currentIndex === stageIndex;
-          return (
-            <motion.li
-              key={stage.key}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className={`flex items-center gap-4 rounded-xl border px-4 py-3 ${
-                active
-                  ? "border-violet-500/40 bg-violet-500/8"
-                  : done
-                    ? "border-emerald-500/25 bg-emerald-500/5"
-                    : "border-white/8 bg-white/3"
-              }`}
-            >
-              {done ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-              ) : active ? (
-                <Loader2 className="h-5 w-5 shrink-0 animate-spin text-violet-400" />
-              ) : (
-                <CircleDashed className="h-5 w-5 shrink-0 text-zinc-600" />
-              )}
-              <div>
-                <div className={`text-sm font-medium ${done || active ? "text-white" : "text-zinc-500"}`}>
-                  {stage.title}
+  return (
+    <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <Card className="p-7 sm:p-8">
+        <div className="flex items-center gap-4">
+          <span className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+            <span className="absolute inset-0 animate-ping rounded-full bg-violet-500/20" />
+            <Loader2 className="h-8 w-8 animate-spin text-violet-300" />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-white">Building your study plan</h2>
+            <p className="mt-1 text-sm text-zinc-400">
+              {session.status_detail ??
+                "A few minutes, typically. You can leave this page and come back."}
+            </p>
+          </div>
+        </div>
+
+        <ol className="mt-7 space-y-3">
+          {PIPELINE.map((stage, i) => {
+            const stageIndex = ORDER.indexOf(stage.key);
+            const done = currentIndex > stageIndex;
+            const active = currentIndex === stageIndex;
+            return (
+              <motion.li
+                key={stage.key}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className={cn(
+                  "flex items-center gap-4 rounded-xl border px-4 py-3.5 transition",
+                  active
+                    ? "border-violet-500/40 bg-violet-500/10"
+                    : done
+                      ? "border-emerald-500/25 bg-emerald-500/5"
+                      : "border-white/8 bg-white/[0.03]",
+                )}
+              >
+                {done ? (
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+                ) : active ? (
+                  <Loader2 className="h-5 w-5 shrink-0 animate-spin text-violet-300" />
+                ) : (
+                  <CircleDashed className="h-5 w-5 shrink-0 text-zinc-600" />
+                )}
+                <div className="min-w-0">
+                  <div
+                    className={cn(
+                      "text-sm font-medium",
+                      done || active ? "text-white" : "text-zinc-400",
+                    )}
+                  >
+                    {stage.title}
+                  </div>
+                  <div className="mt-0.5 text-xs leading-relaxed text-zinc-400">{stage.text}</div>
                 </div>
-                <div className="text-xs text-zinc-500">{stage.text}</div>
-              </div>
-            </motion.li>
-          );
-        })}
-      </ol>
+                <stage.icon
+                  className={cn(
+                    "ml-auto hidden h-5 w-5 shrink-0 sm:block",
+                    active ? "text-violet-300" : "text-zinc-700",
+                  )}
+                />
+              </motion.li>
+            );
+          })}
+        </ol>
+      </Card>
 
       {docs && docs.length > 0 && (
-        <div className="mt-6 border-t border-white/8 pt-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-2">Files</div>
-          <ul className="space-y-1.5">
-            {docs.map((d) => (
-              <li key={d.id} className="flex items-center justify-between text-xs">
-                <span className="truncate text-zinc-300">{d.filename}</span>
-                <span
-                  className={
-                    d.status === "ready"
-                      ? "text-emerald-400"
-                      : d.status === "error"
-                        ? "text-rose-400"
-                        : "text-amber-400"
-                  }
-                >
-                  {d.status === "ready"
-                    ? `${d.num_chunks} chunks`
-                    : d.status === "error"
-                      ? "failed"
-                      : "processing..."}
-                </span>
-              </li>
-            ))}
+        <Card className="h-fit p-6">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold text-white">Your files</h3>
+            <span className="text-xs text-zinc-400">
+              {readyDocs}/{docs.length} indexed
+            </span>
+          </div>
+          <ul className="mt-4 space-y-2.5">
+            {docs.map((doc) => {
+              const status = DOC_STATUS[doc.status] ?? DOC_STATUS.uploaded;
+              return (
+                <li key={doc.id} className="flex items-start gap-2.5">
+                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs text-zinc-200" title={doc.filename}>
+                      {doc.filename}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-2 text-[11px]">
+                      <span className={status.className}>
+                        {doc.status === "ready" && doc.num_chunks
+                          ? `${doc.num_chunks} sections`
+                          : status.label}
+                      </span>
+                      {doc.size_bytes && (
+                        <span className="text-zinc-500">{formatBytes(doc.size_bytes)}</span>
+                      )}
+                    </div>
+                    {doc.status === "error" && doc.error && (
+                      <div className="mt-1 text-[11px] leading-snug text-rose-300/80">
+                        {doc.error}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
-        </div>
+        </Card>
       )}
-    </Card>
+    </div>
   );
 }

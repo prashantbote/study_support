@@ -1,40 +1,112 @@
 @import "tailwindcss";
 
+/* ---------------- Design tokens ---------------- */
+
 :root {
+  color-scheme: dark;
+
   --background: #07070d;
-  --foreground: #e7e7f0;
+  --background-2: #0b0b14;
+  --foreground: #ecebf5;
+
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-2: rgba(255, 255, 255, 0.07);
+  --surface-3: rgba(255, 255, 255, 0.11);
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+
+  --muted: #a9a9bd;
+  --subtle: #82829a;
+
+  --accent: #8b5cf6;
+  --accent-soft: #a78bfa;
+  --accent-2: #22d3ee;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-background-2: var(--background-2);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-2: var(--accent-2);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+/* ---------------- Base ---------------- */
+
+/*
+ * The background colour lives on `html` as well as `body`: any class applied to
+ * `body` that uses the `background` shorthand would otherwise reset
+ * `background-color` to transparent and expose the browser's white canvas.
+ */
+html {
+  height: 100%;
+  background-color: var(--background);
+}
+
 body {
-  background: var(--background);
+  min-height: 100%;
+  background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Gradient mesh backdrop used on landing + app shell */
+/* Gradient mesh backdrop. `background-image` only, so the base colour survives. */
 .mesh-bg {
-  background:
-    radial-gradient(600px circle at 15% 0%, rgba(139, 92, 246, 0.16), transparent 60%),
-    radial-gradient(700px circle at 85% 20%, rgba(34, 211, 238, 0.1), transparent 60%),
-    radial-gradient(800px circle at 50% 100%, rgba(139, 92, 246, 0.08), transparent 60%);
+  background-image:
+    radial-gradient(720px circle at 10% -5%, rgba(139, 92, 246, 0.2), transparent 62%),
+    radial-gradient(680px circle at 90% 6%, rgba(34, 211, 238, 0.13), transparent 60%),
+    radial-gradient(900px circle at 50% 108%, rgba(139, 92, 246, 0.12), transparent 62%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
+
+/* Faint graph-paper grid, faded out towards the bottom. Landing hero only. */
+.grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 35%, transparent 100%);
+}
+
+/* ---------------- Surfaces ---------------- */
 
 .glass {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(12px);
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
+    0 16px 40px -24px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(14px);
+}
+
+.glass-hover {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .glass-hover:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.16);
+  background-color: var(--surface-2);
+  border-color: var(--line-strong);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+    0 22px 50px -26px rgba(0, 0, 0, 0.95);
 }
 
 .text-gradient {
@@ -44,61 +116,113 @@ body {
   color: transparent;
 }
 
-/* Markdown content styling (study notes + chat) */
+/* ---------------- Form controls ---------------- */
+
+/* Native dropdown lists render with OS colours; force them dark. */
+select option,
+select optgroup {
+  background-color: #12121b;
+  color: var(--foreground);
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 1000px #15151f inset;
+  caret-color: var(--foreground);
+}
+
+/* ---------------- Markdown content (study notes + chat) ---------------- */
+
 .prose-study {
-  line-height: 1.75;
+  line-height: 1.78;
+  color: #dcdbe8;
 }
 .prose-study h1,
 .prose-study h2,
 .prose-study h3 {
-  color: #f4f4fb;
+  color: #f6f6fc;
   font-weight: 700;
-  margin-top: 1.5em;
+  letter-spacing: -0.01em;
+  margin-top: 1.6em;
   margin-bottom: 0.5em;
+  /* Clears the sticky page header when jumped to from the outline. */
+  scroll-margin-top: 7rem;
 }
-.prose-study h1 { font-size: 1.5rem; }
-.prose-study h2 { font-size: 1.25rem; }
-.prose-study h3 { font-size: 1.1rem; }
-.prose-study p { margin: 0.6em 0; }
-.prose-study ul, .prose-study ol { margin: 0.6em 0; padding-left: 1.4em; }
+.prose-study h1 { font-size: 1.55rem; }
+.prose-study h2 { font-size: 1.28rem; }
+.prose-study h3 { font-size: 1.08rem; }
+.prose-study h1:first-child,
+.prose-study h2:first-child,
+.prose-study h3:first-child { margin-top: 0; }
+.prose-study p { margin: 0.7em 0; }
+.prose-study ul,
+.prose-study ol { margin: 0.7em 0; padding-left: 1.4em; }
 .prose-study ul { list-style: disc; }
 .prose-study ol { list-style: decimal; }
-.prose-study li { margin: 0.25em 0; }
-.prose-study strong { color: #c4b5fd; }
-.prose-study a { color: #67e8f9; text-decoration: underline; text-underline-offset: 2px; }
+.prose-study li { margin: 0.3em 0; }
+.prose-study li::marker { color: var(--accent-soft); }
+.prose-study strong { color: #ddd2ff; font-weight: 650; }
+.prose-study a {
+  color: #7fe9fb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: rgba(127, 233, 251, 0.4);
+}
+.prose-study a:hover { text-decoration-color: currentColor; }
+.prose-study hr { border: 0; border-top: 1px solid var(--line); margin: 1.6em 0; }
 .prose-study code {
   background: rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 5px;
   padding: 0.1em 0.35em;
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.85em;
+  color: #e9d8ff;
 }
 .prose-study pre {
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 0.9em 1.1em;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1em 1.15em;
   overflow-x: auto;
-  margin: 0.8em 0;
+  margin: 0.9em 0;
+  font-size: 0.85em;
 }
-.prose-study pre code { background: transparent; padding: 0; }
+.prose-study pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
 .prose-study table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.8em 0;
+  margin: 1em 0;
   font-size: 0.9em;
+  border-radius: 10px;
+  overflow: hidden;
 }
-.prose-study th, .prose-study td {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 0.45em 0.7em;
+.prose-study th,
+.prose-study td {
+  border: 1px solid var(--line);
+  padding: 0.5em 0.75em;
   text-align: left;
 }
-.prose-study th { background: rgba(255, 255, 255, 0.05); }
+.prose-study th {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f2f2f9;
+  font-weight: 600;
+}
 .prose-study blockquote {
-  border-left: 3px solid #8b5cf6;
-  padding-left: 1em;
-  color: #b9b9cc;
-  margin: 0.8em 0;
+  border-left: 3px solid var(--accent);
+  background: rgba(139, 92, 246, 0.06);
+  border-radius: 0 10px 10px 0;
+  padding: 0.5em 1em;
+  color: #c6c5d6;
+  margin: 1em 0;
 }
 
 /* Citation superscripts rendered from [n] markers */
@@ -113,18 +237,81 @@ body {
   border-radius: 6px;
   font-size: 0.68rem;
   font-weight: 600;
-  background: rgba(139, 92, 246, 0.2);
-  color: #c4b5fd;
-  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.22);
+  color: #c9b8ff;
+  border: 1px solid rgba(139, 92, 246, 0.4);
   cursor: pointer;
   vertical-align: super;
   line-height: 1;
+  transition: background 0.15s ease;
 }
-.citation-chip:hover { background: rgba(139, 92, 246, 0.35); }
+.citation-chip:hover { background: rgba(139, 92, 246, 0.4); }
 
-::selection { background: rgba(139, 92, 246, 0.4); }
+::selection {
+  background: rgba(139, 92, 246, 0.42);
+  color: #fff;
+}
 
-/* Thin scrollbars for chat/panels */
+/* ---------------- Scrollbars ---------------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.26); }
+
 .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.thin-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
-.thin-scroll::-webkit-scrollbar-track { background: transparent; }
+.thin-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 0;
+}
+
+/* ---------------- Motion ---------------- */
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+.shimmer { position: relative; overflow: hidden; }
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.07),
+    transparent
+  );
+  animation: shimmer 1.8s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

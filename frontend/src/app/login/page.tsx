@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { GraduationCap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { AuthLayout } from "@/components/auth-layout";
 import { useAuth } from "@/lib/auth";
-import { Button, Card, ErrorBanner, Input, Label } from "@/components/ui";
+import { Button, ErrorBanner, Input, Label } from "@/components/ui";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -23,56 +24,52 @@ export default function LoginPage() {
       await login(email, password);
       router.replace("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof Error ? err.message : "We couldn't log you in. Check your details.");
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <Card className="w-full max-w-md p-8">
-        <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500">
-            <GraduationCap className="h-6 w-6 text-white" />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold text-white">Welcome back</h1>
-            <p className="mt-1 text-sm text-zinc-400">Log in to continue your preparation</p>
-          </div>
-        </div>
-        <form onSubmit={submit} className="space-y-4">
-          {error && <ErrorBanner message={error} />}
-          <div>
-            <Label>Email</Label>
-            <Input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-            />
-          </div>
-          <div>
-            <Label>Password</Label>
-            <Input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-            />
-          </div>
-          <Button type="submit" loading={loading} className="w-full" size="lg">
-            Log in
-          </Button>
-        </form>
-        <p className="mt-6 text-center text-sm text-zinc-400">
-          No account yet?{" "}
-          <Link href="/register" className="text-violet-400 hover:underline">
-            Create one
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in to pick up your plan where you left it."
+      footer={
+        <>
+          New here?{" "}
+          <Link href="/register" className="font-medium text-violet-300 hover:underline">
+            Create an account
           </Link>
-        </p>
-      </Card>
-    </div>
+        </>
+      }
+    >
+      <form onSubmit={submit} className="space-y-4">
+        {error && <ErrorBanner message={error} />}
+        <div>
+          <Label>Email</Label>
+          <Input
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+        </div>
+        <div>
+          <Label>Password</Label>
+          <Input
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
+        </div>
+        <Button type="submit" loading={loading} className="w-full" size="lg">
+          Log in <ArrowRight className="h-4 w-4" />
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

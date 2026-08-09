@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 
 MAX_CHUNKS_SAMPLED = 120
 BATCH_CHAR_BUDGET = 7000
+# The reduce step's prompt and its output share one rate-limit window.
+SUMMARY_CHAR_BUDGET = 10000
 
 
 def generate_syllabus(session_id: uuid.UUID) -> int:
@@ -61,12 +63,12 @@ def generate_syllabus(session_id: uuid.UUID) -> int:
         summaries.append(_summarize_batch(batch_doc, batch))
 
     # Reduce: build the topic tree with the smart model.
-    topic_summaries = "\n".join(summaries)[:16000]
+    topic_summaries = "\n".join(summaries)[:SUMMARY_CHAR_BUDGET]
     syllabus = complete_structured(
         build_syllabus_messages(mode, title, subject, level, topic_summaries),
         SyllabusOut,
         tier="smart",
-        max_tokens=6000,
+        max_tokens=3000,
     )
 
     # Persist the tree (replacing any previous syllabus for this session).

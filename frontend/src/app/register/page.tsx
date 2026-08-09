@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { GraduationCap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { AuthLayout } from "@/components/auth-layout";
 import { useAuth } from "@/lib/auth";
-import { Button, Card, ErrorBanner, Input, Label } from "@/components/ui";
+import { Button, ErrorBanner, Input, Label } from "@/components/ui";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -20,7 +21,7 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
     if (password.length < 8) {
-      setError("Password must be at least 8 characters");
+      setError("Pick a password with at least 8 characters.");
       return;
     }
     setLoading(true);
@@ -28,65 +29,62 @@ export default function RegisterPage() {
       await register(name, email, password);
       router.replace("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setError(err instanceof Error ? err.message : "We couldn't create your account.");
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <Card className="w-full max-w-md p-8">
-        <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500">
-            <GraduationCap className="h-6 w-6 text-white" />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold text-white">Create your account</h1>
-            <p className="mt-1 text-sm text-zinc-400">Start preparing smarter today</p>
-          </div>
-        </div>
-        <form onSubmit={submit} className="space-y-4">
-          {error && <ErrorBanner message={error} />}
-          <div>
-            <Label>Name</Label>
-            <Input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-            />
-          </div>
-          <div>
-            <Label>Email</Label>
-            <Input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-            />
-          </div>
-          <div>
-            <Label>Password</Label>
-            <Input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-            />
-          </div>
-          <Button type="submit" loading={loading} className="w-full" size="lg">
-            Create account
-          </Button>
-        </form>
-        <p className="mt-6 text-center text-sm text-zinc-400">
+    <AuthLayout
+      title="Create your account"
+      subtitle="Two minutes of setup, then your first plan is on its way."
+      footer={
+        <>
           Already have an account?{" "}
-          <Link href="/login" className="text-violet-400 hover:underline">
+          <Link href="/login" className="font-medium text-violet-300 hover:underline">
             Log in
           </Link>
-        </p>
-      </Card>
-    </div>
+        </>
+      }
+    >
+      <form onSubmit={submit} className="space-y-4">
+        {error && <ErrorBanner message={error} />}
+        <div>
+          <Label>Name</Label>
+          <Input
+            required
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your name"
+          />
+        </div>
+        <div>
+          <Label>Email</Label>
+          <Input
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+        </div>
+        <div>
+          <Label hint="8 characters or more">Password</Label>
+          <Input
+            type="password"
+            required
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Choose something memorable"
+          />
+        </div>
+        <Button type="submit" loading={loading} className="w-full" size="lg">
+          Create account <ArrowRight className="h-4 w-4" />
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

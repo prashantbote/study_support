@@ -97,18 +97,18 @@ export function UploadDropzone({
       <div
         {...getRootProps()}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition",
+          "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition",
           isDragActive
             ? "border-violet-500 bg-violet-500/10"
-            : "border-white/15 bg-white/3 hover:border-violet-500/50 hover:bg-white/5",
+            : "border-white/15 bg-white/[0.03] hover:border-violet-500/50 hover:bg-white/6",
         )}
       >
         <input {...getInputProps()} />
-        <UploadCloud className="mb-3 h-10 w-10 text-violet-400" />
+        <UploadCloud className="mb-3 h-10 w-10 text-violet-300" />
         <p className="text-sm font-medium text-white">
-          {isDragActive ? "Drop your files here" : "Drag & drop study materials, or click to browse"}
+          {isDragActive ? "Drop them right here" : "Drag your files in, or click to browse"}
         </p>
-        <p className="mt-1 text-xs text-zinc-500">PDF, DOCX, PPTX, TXT, MD — up to 100 MB each</p>
+        <p className="mt-1.5 text-xs text-zinc-400">PDF, DOCX, PPTX, TXT or MD — up to 100 MB each</p>
       </div>
 
       {files.length > 0 && (
@@ -116,11 +116,11 @@ export function UploadDropzone({
           {files.map((f, i) => (
             <li
               key={i}
-              className="flex items-center gap-3 rounded-xl bg-white/4 border border-white/8 px-4 py-2.5"
+              className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/4 px-4 py-2.5"
             >
               <FileText className="h-4 w-4 shrink-0 text-zinc-400" />
-              <span className="flex-1 truncate text-sm text-zinc-200">{f.name}</span>
-              <span className="text-xs text-zinc-500">{formatBytes(f.size)}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-zinc-100">{f.name}</span>
+              <span className="shrink-0 text-xs text-zinc-400">{formatBytes(f.size)}</span>
               {f.status === "uploading" && (
                 <span className="h-2 w-16 overflow-hidden rounded-full bg-white/10">
                   <span className="block h-full w-1/2 animate-pulse rounded-full bg-violet-500" />

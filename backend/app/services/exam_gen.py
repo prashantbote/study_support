@@ -31,7 +31,7 @@ def generate_exam(exam_id: uuid.UUID) -> None:
 
     try:
         chunks = hybrid_search(session_id, query, top_k=10)
-        context_blocks, _ = build_context_blocks(chunks, max_chars=8000)
+        context_blocks, _ = build_context_blocks(chunks, max_chars=6000)
         if not context_blocks:
             raise ValueError("No ingested material found to generate questions from")
 
@@ -39,7 +39,7 @@ def generate_exam(exam_id: uuid.UUID) -> None:
             build_exam_messages(mode, exam_type, difficulty, num_questions, scope, context_blocks),
             ExamGenOut,
             tier="fast",
-            max_tokens=6000,
+            max_tokens=min(3500, 200 * num_questions + 600),
         )
         if not generated.questions:
             raise ValueError("The model returned no questions")
