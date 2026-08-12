@@ -1,0 +1,19 @@
+# Frontend — not needed in backend image
+frontend/
+node_modules/
+
+# Python virtualenv
+backend/.venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Infra config
+infra/
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.cursor/
