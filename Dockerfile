@@ -16,7 +16,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the backend source code
 COPY backend/ .
 
+# Make startup script executable
+RUN chmod +x /app/start.sh
+
 EXPOSE 8000
 
-# Start command — Railway injects $PORT at runtime
-CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
+# Runs migrations then starts the server
+CMD ["/app/start.sh"]
