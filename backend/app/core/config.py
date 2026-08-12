@@ -45,26 +45,39 @@ class Settings(BaseSettings):
     # CORS
     cors_origins: str = "http://localhost:3000"
 
-    def model_post_init(self, __context: object) -> None:
-        """Auto-correct database URL driver prefixes.
+    @staticmethod
+    def _normalize_pg_url(url: str, driver: str) -> str:
+        """Strip any postgresql driver prefix and apply the correct one.
 
-        Supabase and Railway both provide plain ``postgresql://`` connection
-        strings. SQLAlchemy's async engine requires ``postgresql+asyncpg://``
-        and the sync engine requires ``postgresql+psycopg2://``.  We fix these
-        automatically so copy-pasting a URL from those dashboards just works.
+        Handles all variants a user might paste:
+          - postgresql://...          (plain, from Supabase / Railway)
+          - postgres://...            (Heroku-style alias)
+          - postgresql+asyncpg://...  (async driver — wrong for sync engine)
+          - postgresql+psycopg2://... (sync driver — wrong for async engine)
+          - postgresql+asyncpg2://... (typo / garbled URL)
         """
-        _PLAIN = ("postgresql://", "postgres://")
+        import re
+        # Strip everything up to and including the first "://"
+        rest = re.sub(r"^[^:]+://", "", url)
+        return f"postgresql+{driver}://{rest}"
 
-        raw = self.database_url
-        if any(raw.startswith(p) for p in _PLAIN):
-            # Replace only the scheme, keep the rest of the URL intact
-            fixed = "postgresql+asyncpg://" + raw.split("://", 1)[1]
-            object.__setattr__(self, "database_url", fixed)
+    def model_post_init(self, __context: object) -> None:
+        """Force the correct SQLAlchemy driver on both database URLs.
 
-        raw_sync = self.database_url_sync
-        if any(raw_sync.startswith(p) for p in _PLAIN):
-            fixed_sync = "postgresql+psycopg2://" + raw_sync.split("://", 1)[1]
-            object.__setattr__(self, "database_url_sync", fixed_sync)
+        DATABASE_URL      → always postgresql+asyncpg://  (async engine)
+        DATABASE_URL_SYNC → always postgresql+psycopg2:// (sync engine / Celery)
+
+        This runs regardless of what prefix the URL already has, so
+        copy-pasting any variant from Supabase, Railway, or Render just works.
+        """
+        object.__setattr__(
+            self, "database_url",
+            self._normalize_pg_url(self.database_url, "asyncpg"),
+        )
+        object.__setattr__(
+            self, "database_url_sync",
+            self._normalize_pg_url(self.database_url_sync, "psycopg2"),
+        )
 
     @property
     def cors_origin_list(self) -> list[str]:
