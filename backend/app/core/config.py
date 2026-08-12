@@ -45,6 +45,27 @@ class Settings(BaseSettings):
     # CORS
     cors_origins: str = "http://localhost:3000"
 
+    def model_post_init(self, __context: object) -> None:
+        """Auto-correct database URL driver prefixes.
+
+        Supabase and Railway both provide plain ``postgresql://`` connection
+        strings. SQLAlchemy's async engine requires ``postgresql+asyncpg://``
+        and the sync engine requires ``postgresql+psycopg2://``.  We fix these
+        automatically so copy-pasting a URL from those dashboards just works.
+        """
+        _PLAIN = ("postgresql://", "postgres://")
+
+        raw = self.database_url
+        if any(raw.startswith(p) for p in _PLAIN):
+            # Replace only the scheme, keep the rest of the URL intact
+            fixed = "postgresql+asyncpg://" + raw.split("://", 1)[1]
+            object.__setattr__(self, "database_url", fixed)
+
+        raw_sync = self.database_url_sync
+        if any(raw_sync.startswith(p) for p in _PLAIN):
+            fixed_sync = "postgresql+psycopg2://" + raw_sync.split("://", 1)[1]
+            object.__setattr__(self, "database_url_sync", fixed_sync)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
