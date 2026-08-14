@@ -9,6 +9,9 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
+# Tell Celery that running as root inside a container is intentional.
+ENV C_FORCE_ROOT=1
+
 # Install Python dependencies first (layer caching)
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
