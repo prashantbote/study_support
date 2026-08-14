@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     # LLM
     groq_api_key: str = ""
     groq_fast_model: str = "llama-3.1-8b-instant"
-    groq_smart_model: str = "openai/gpt-oss-120b"
+    groq_smart_model: str = "llama-3.3-70b-versatile"
     # Requests-per-minute / tokens-per-minute budgets kept slightly under
     # Groq free-tier limits so we back off before hitting 429s.
     groq_rpm_limit: int = 28

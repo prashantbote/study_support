@@ -13,6 +13,10 @@ WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Pre-download the fastembed embedding model into the image so it is never
+# downloaded at runtime (avoids 2-5 min delay on every container cold start).
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
+
 # Copy the backend source code
 COPY backend/ .
 

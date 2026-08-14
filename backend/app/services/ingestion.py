@@ -42,11 +42,11 @@ def parse_file(data: bytes, filename: str, mime_type: str | None) -> tuple[list[
 
 
 def _parse_pdf(data: bytes) -> tuple[list[Block], int]:
-    import fitz  # pymupdf
+    import pymupdf
 
     blocks: list[Block] = []
     current_heading: str | None = None
-    with fitz.open(stream=data, filetype="pdf") as doc:
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
         num_pages = doc.page_count
         for page_num, page in enumerate(doc, start=1):
             page_dict = page.get_text("dict")
